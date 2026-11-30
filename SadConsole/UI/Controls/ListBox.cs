@@ -294,23 +294,57 @@ public partial class ListBox<T> : CompositeControl
     /// <param name="e">The event data.</param>
     protected internal void Items_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add)
+        bool selectedItemRemoved = false;
+
+        // Keep the selected index pointing at the selected item when items before it change.
+        if (_selectedIndex != -1)
         {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add)
+            {
+                if (e.NewStartingIndex != -1 && e.NewStartingIndex <= _selectedIndex)
+                    _selectedIndex += e.NewItems!.Count;
+            }
+            else if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Move)
+            {
+                if (e.OldStartingIndex == _selectedIndex)
+                    _selectedIndex = e.NewStartingIndex;
+                else if (e.OldStartingIndex < _selectedIndex && e.NewStartingIndex >= _selectedIndex)
+                    _selectedIndex--;
+                else if (e.OldStartingIndex > _selectedIndex && e.NewStartingIndex <= _selectedIndex)
+                    _selectedIndex++;
+            }
+            else if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove)
+            {
+                if (e.OldStartingIndex != -1)
+                {
+                    int removedCount = e.OldItems!.Count;
+
+                    if (_selectedIndex >= e.OldStartingIndex && _selectedIndex < e.OldStartingIndex + removedCount)
+                        selectedItemRemoved = true;
+                    else if (e.OldStartingIndex < _selectedIndex)
+                        _selectedIndex -= removedCount;
+                }
+            }
+            else if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Replace)
+            {
+                if (_selectedIndex >= e.NewStartingIndex && _selectedIndex < e.NewStartingIndex + e.NewItems!.Count
+                    && !Equals(Items[_selectedIndex], _selectedItem))
+                    selectedItemRemoved = true;
+            }
         }
-        else if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Move)
-        {
-        }
-        else if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove)
-        {
-        }
-        else if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
         {
             ScrollBar.Value = 0;
         }
 
-        if (_selectedItem != null && !Items.Contains(_selectedItem))
+        if (selectedItemRemoved || (_selectedItem != null && !Items.Contains(_selectedItem)))
         {
             SelectedItem = default;
+        }
+        else if (_selectedItem != null && (_selectedIndex < 0 || _selectedIndex >= Items.Count || !Equals(Items[_selectedIndex], _selectedItem)))
+        {
+            _selectedIndex = Items.IndexOf(_selectedItem);
         }
 
         IsDirty = true;

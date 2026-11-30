@@ -40,6 +40,94 @@ public class ListBoxTests
         Assert.IsTrue(list.ScrollBar.Value <= list.ScrollBar.MaximumValue);
     }
 
+    private static ListBox CreateList(params string[] items)
+    {
+        var list = new ListBox(20, 10);
+        foreach (string item in items)
+            list.Items.Add(item);
+        return list;
+    }
+
+    [TestMethod]
+    public void InsertBeforeSelected_KeepsSelectedIndexOnItem()
+    {
+        ListBox list = CreateList("a", "b", "c");
+        list.SelectedIndex = 1;
+
+        list.Items.Insert(0, "x");
+
+        Assert.AreEqual("b", list.SelectedItem);
+        Assert.AreEqual(2, list.SelectedIndex);
+    }
+
+    [TestMethod]
+    public void InsertAfterSelected_KeepsSelectedIndex()
+    {
+        ListBox list = CreateList("a", "b", "c");
+        list.SelectedIndex = 1;
+
+        list.Items.Insert(2, "x");
+        list.Items.Add("y");
+
+        Assert.AreEqual("b", list.SelectedItem);
+        Assert.AreEqual(1, list.SelectedIndex);
+    }
+
+    [TestMethod]
+    public void RemoveBeforeSelected_KeepsSelectedIndexOnItem()
+    {
+        ListBox list = CreateList("a", "b", "c");
+        list.SelectedIndex = 2;
+
+        list.Items.RemoveAt(0);
+
+        Assert.AreEqual("c", list.SelectedItem);
+        Assert.AreEqual(1, list.SelectedIndex);
+    }
+
+    [TestMethod]
+    public void RemoveSelected_WithEqualItemLeft_ClearsSelection()
+    {
+        ListBox list = CreateList("a", "b", "a");
+        list.SelectedIndex = 2;
+
+        list.Items.RemoveAt(2);
+
+        Assert.AreEqual(-1, list.SelectedIndex);
+        Assert.IsNull(list.SelectedItem);
+    }
+
+    [TestMethod]
+    public void MoveItems_KeepsSelectedIndexOnItem()
+    {
+        ListBox list = CreateList("a", "b", "c", "d");
+        list.SelectedIndex = 1;
+
+        list.Items.Move(1, 3);
+        Assert.AreEqual("b", list.SelectedItem);
+        Assert.AreEqual(3, list.SelectedIndex);
+
+        list.Items.Move(0, 3);
+        Assert.AreEqual("b", list.SelectedItem);
+        Assert.AreEqual(2, list.SelectedIndex);
+
+        list.Items.Move(3, 0);
+        Assert.AreEqual("b", list.SelectedItem);
+        Assert.AreEqual(3, list.SelectedIndex);
+    }
+
+    [TestMethod]
+    public void ReplaceSelected_ClearsSelection()
+    {
+        ListBox list = CreateList("a", "b", "c");
+        list.SelectedIndex = 1;
+
+        list.Items[1] = "x";
+
+        Assert.AreEqual(-1, list.SelectedIndex);
+        Assert.IsNull(list.SelectedItem);
+    }
+
     [TestMethod]
     public void ScrollBar_LowerMaximum_ClampsValue()
     {
